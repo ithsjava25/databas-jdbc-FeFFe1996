@@ -1,8 +1,6 @@
 package com.example;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.Arrays;
 
 public class Main {
@@ -27,10 +25,30 @@ public class Main {
         }
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl, dbUser, dbPass)) {
+            checkLoginToDatabase(connection);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
         //Todo: Starting point for your code
+
+
+    }
+
+    private static void checkLoginToDatabase(Connection connection) throws SQLException {
+        String user = IO.readln("Input username: ").trim();
+        String pass = IO.readln("Input Password: ").trim();
+        String query = "SELECT account.name, account.password FROM account WHERE name = ? AND password = ?";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(1, user);
+            preparedStatement.setString(2, pass);
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                if (resultSet.next()) {
+                    System.out.println("Success");
+                }else  {
+                    System.out.println("Failed");
+                }
+            }
+        }
     }
 
     /**
