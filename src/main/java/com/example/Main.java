@@ -35,10 +35,8 @@ public class Main {
     }
 
     private static void checkLoginToDatabase(Connection connection) throws SQLException {
-        //String user = IO.readln("Input username: ").trim();
-        //String pass = IO.readln("Input Password: ").trim();
-        String user = "AngFra";
-        String pass = "MB=V4cbAqPz4vqmQ";
+        String user = IO.readln("Input username: ").trim();
+        String pass = IO.readln("Input Password: ").trim();
         String query = "SELECT account.name, account.password FROM account WHERE name = ? AND password = ?";
         boolean loginValid = false;
 
@@ -49,7 +47,7 @@ public class Main {
                 if (resultSet.next()) {
                     loginValid = true;
                 }else  {
-                    System.out.println("Failed");
+                    System.out.println("Invalid username or password");
                 }
             }
         }
@@ -160,7 +158,7 @@ public class Main {
                         while(resultSet.next()) {
                             size++;
                         }
-                        System.out.println("Mission count: " + size);
+                        System.out.println("Missions: " + size);
                 }catch (SQLException e){
                     e.printStackTrace();
                 }
@@ -199,7 +197,7 @@ public class Main {
                 e.printStackTrace();
         } finally {
             connection.setAutoCommit(true);
-            System.out.println("New account added successfully");
+            System.out.println("New account created successfully");
         }
         menuOptions(connection);
     }
