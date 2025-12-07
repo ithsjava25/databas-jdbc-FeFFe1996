@@ -35,8 +35,10 @@ public class Main {
     }
 
     private static void checkLoginToDatabase(Connection connection) throws SQLException {
-        String user = IO.readln("Input username: ").trim();
-        String pass = IO.readln("Input Password: ").trim();
+        //String user = IO.readln("Input username: ").trim();
+        //String pass = IO.readln("Input Password: ").trim();
+        String user = "AngFra";
+        String pass = "MB=V4cbAqPz4vqmQ";
         String query = "SELECT account.name, account.password FROM account WHERE name = ? AND password = ?";
         boolean loginValid = false;
 
@@ -77,7 +79,7 @@ public class Main {
                 case 2 ->
                     showMoonMissionsById(connection);
                 case 3 ->
-                    System.out.println("Show Missions by year");
+                    countMoonMissionsByYear(connection);
                 case 4 ->
                     System.out.println("Create account");
                 case 5 ->
@@ -143,6 +145,33 @@ public class Main {
         }
     }
 
+    private static void countMoonMissionsByYear(Connection connection) throws SQLException {
+        String query = "SELECT * FROM moon_mission WHERE YEAR(launch_date) = ?";
+        String inputYear = IO.readln("Input year: ");
+        int size = 0;
+        if (inputYear == null) {
+            System.out.println("Year cannot be null");
+        } else if (inputYear.isEmpty()) {
+            System.out.println("Year cannot be empty");
+        } else if (inputYear.length() < 4) {
+            System.out.println("Year must be at least 4 digits");
+        } else  {
+            try (PreparedStatement stmt = connection.prepareStatement(query)) {
+                stmt.setString(1, inputYear);
+                try (ResultSet resultSet = stmt.executeQuery()) {
+                        while(resultSet.next()) {
+                            size++;
+                        }
+                        System.out.println("Mission count: " + size);
+                }catch (SQLException e){
+                    e.printStackTrace();
+                }
+            }catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        menuOptions(connection);
+    }
 
     /**
      * Determines if the application is running in development mode based on system properties,
