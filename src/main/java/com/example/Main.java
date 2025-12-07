@@ -83,7 +83,7 @@ public class Main {
                 case 4 ->
                     createAccount(connection);
                 case 5 ->
-                    System.out.println("Update account password");
+                    updateAccountPass(connection);
                 case  6 ->
                     System.out.println("Delete account");
                 case  0 ->  {
@@ -202,6 +202,41 @@ public class Main {
         } finally {
             connection.setAutoCommit(true);
             System.out.println("New account added successfully");
+        }
+        menuOptions(connection);
+    }
+
+    private static void updateAccountPass(Connection connection) throws SQLException {
+        String query = "UPDATE account SET password = ? WHERE user_id = ?";
+        int userId = Integer.parseInt(IO.readln("Enter user id: "));
+
+
+        String findUser = "SELECT * FROM account WHERE user_id = ?";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(findUser)) {
+            preparedStatement.setInt(1, userId);
+
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                if (resultSet.next()) {
+                    String password = IO.readln("Enter new password: ");
+                    connection.setAutoCommit(false);
+                    try (PreparedStatement stmnt = connection.prepareStatement(query)) {
+                        stmnt.setString(1, password);
+                        stmnt.setInt(2, userId);
+                        stmnt.executeUpdate();
+                        connection.commit();
+                    }catch (SQLException e) {
+                        connection.rollback();
+                        e.printStackTrace();
+                    }finally {
+                        connection.setAutoCommit(true);
+                        System.out.println("Account password updated successfully");
+                    }
+                }else  {
+                    System.out.println("User with that id not found");
+                }
+            }catch (SQLException e) {
+                e.printStackTrace();
+            }
         }
         menuOptions(connection);
     }
