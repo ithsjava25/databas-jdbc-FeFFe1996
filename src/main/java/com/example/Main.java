@@ -180,12 +180,12 @@ public class Main {
         String ssn = IO.readln("Enter SSN: ");
         String password = IO.readln("Enter password: ");
 
-        String userName = fName.substring(0).toUpperCase()
-                + fName.substring(1,2)
-                + lName.substring(0).toUpperCase()
-                + lName.substring(1,2);
+        String userName = fName.substring(0,1).toUpperCase()
+                + fName.substring(1,3)
+                + lName.substring(0,1).toUpperCase()
+                + lName.substring(1,3);
         System.out.println(userName);
-
+        connection.setAutoCommit(false);
         String query = "INSERT INTO account (name, password, first_name, last_name, ssn) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setString(1, userName);
@@ -193,24 +193,17 @@ public class Main {
             preparedStatement.setString(3, fName);
             preparedStatement.setString(4, lName);
             preparedStatement.setString(5, ssn);
-            connection.setAutoCommit(false);
-            connection.createStatement().execute(query);
-
+            preparedStatement.executeUpdate();
+            connection.commit();
             //todo fix and test method
         }catch (SQLException e) {
-            if (connection != null) {
-               try {
-                   connection.rollback();
-               } catch (SQLException e1) {
-                   e1.printStackTrace();
-                   System.out.println(e1.getMessage());
-               }
-            }
+                connection.rollback();
+                e.printStackTrace();
         } finally {
-            connection.commit();
             connection.setAutoCommit(true);
             System.out.println("New account added successfully");
         }
+        menuOptions(connection);
     }
 
     /**
