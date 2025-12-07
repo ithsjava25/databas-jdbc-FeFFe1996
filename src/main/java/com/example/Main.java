@@ -81,7 +81,7 @@ public class Main {
                 case 3 ->
                     countMoonMissionsByYear(connection);
                 case 4 ->
-                    System.out.println("Create account");
+                    createAccount(connection);
                 case 5 ->
                     System.out.println("Update account password");
                 case  6 ->
@@ -171,6 +171,43 @@ public class Main {
             }
         }
         menuOptions(connection);
+    }
+
+    private static void createAccount(Connection connection) throws SQLException {
+        System.out.println("Create account");
+        String fName = IO.readln("Enter first name: ");
+        String lName = IO.readln("Enter last name: ");
+        String ssn = IO.readln("Enter SSN: ");
+        String password = IO.readln("Enter password: ");
+
+        String userName = fName.substring(0).toUpperCase()
+                + fName.substring(1,2)
+                + lName.substring(0).toUpperCase()
+                + lName.substring(1,2);
+        System.out.println(userName);
+
+        String query = "INSERT INTO account (name, password, first_name, last_name, ssn) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(1, userName);
+            preparedStatement.setString(2, password);
+            preparedStatement.setString(3, fName);
+            preparedStatement.setString(4, lName);
+            preparedStatement.setString(5, ssn);
+            connection.setAutoCommit(false);
+            connection.createStatement().execute(query);
+        }catch (SQLException e) {
+            if (connection != null) {
+               try {
+                   connection.rollback();
+               } catch (SQLException e1) {
+                   e1.printStackTrace();
+                   System.out.println(e1.getMessage());
+               }
+            }
+        } finally {
+            connection.setAutoCommit(true);
+            System.out.println("New account added successfully");
+        }
     }
 
     /**
