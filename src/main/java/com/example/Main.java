@@ -195,6 +195,8 @@ public class Main {
             preparedStatement.setString(5, ssn);
             connection.setAutoCommit(false);
             connection.createStatement().execute(query);
+
+            //todo fix and test method
         }catch (SQLException e) {
             if (connection != null) {
                try {
@@ -205,6 +207,7 @@ public class Main {
                }
             }
         } finally {
+            connection.commit();
             connection.setAutoCommit(true);
             System.out.println("New account added successfully");
         }
