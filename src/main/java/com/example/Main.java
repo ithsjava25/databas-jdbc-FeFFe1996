@@ -38,16 +38,80 @@ public class Main {
         String user = IO.readln("Input username: ").trim();
         String pass = IO.readln("Input Password: ").trim();
         String query = "SELECT account.name, account.password FROM account WHERE name = ? AND password = ?";
+        boolean loginValid = false;
+
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setString(1, user);
             preparedStatement.setString(2, pass);
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
                     System.out.println("Success");
+                    loginValid = true;
+
                 }else  {
                     System.out.println("Failed");
                 }
             }
+        }
+        if (loginValid) {
+            menuOptions(connection);
+        }else  {
+            connection.close();
+        }
+    }
+
+    private static void menuOptions(Connection connection) throws SQLException {
+        boolean menuIsValid = true;
+        System.out.println("Menu");
+        System.out.println("1) Show moon missions");
+        System.out.println("2) Show moon mission by id");
+        System.out.println("3) Show Missions by year");
+        System.out.println("4) Create account");
+        System.out.println("5) Update account password");
+        System.out.println("6) Delete account");
+        System.out.println("0) Exit");
+        while (menuIsValid){
+            int menuChoice = Integer.parseInt(IO.readln("Choose option by number: "));
+            switch (menuChoice) {
+                case 1 ->
+                    showMoonMissions(connection);
+                case 2 ->
+                    System.out.println("Show moon mission by id");
+                case 3 ->
+                    System.out.println("Show Missions by year");
+                case 4 ->
+                    System.out.println("Create account");
+                case 5 ->
+                    System.out.println("Update account password");
+                case  6 ->
+                    System.out.println("Delete account");
+                case  0 ->  {
+                    System.out.println("Exit");
+                    menuIsValid = false;
+                    connection.close();
+                }
+                default ->
+                    System.out.println("Invalid option");
+        }
+        }
+    }
+
+    private static void showMoonMissions(Connection connection) throws SQLException {
+        String query = "SELECT spacecraft FROM moon_mission";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            try (ResultSet resultSet = stmt.executeQuery()) {
+                while (resultSet.next()) {
+                    System.out.println("Mission: " + resultSet.getString("spacecraft"));
+                }
+            }catch (SQLException e){
+                e.printStackTrace();
+            }finally {
+                connection.close();
+            }
+        }catch (SQLException e){
+            e.printStackTrace();
+        }finally {
+            connection.close();
         }
     }
 
