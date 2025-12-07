@@ -45,9 +45,7 @@ public class Main {
             preparedStatement.setString(2, pass);
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    System.out.println("Success");
                     loginValid = true;
-
                 }else  {
                     System.out.println("Failed");
                 }
@@ -62,6 +60,7 @@ public class Main {
 
     private static void menuOptions(Connection connection) throws SQLException {
         boolean menuIsValid = true;
+        System.out.println("---------------------------");
         System.out.println("Menu");
         System.out.println("1) Show moon missions");
         System.out.println("2) Show moon mission by id");
@@ -70,13 +69,13 @@ public class Main {
         System.out.println("5) Update account password");
         System.out.println("6) Delete account");
         System.out.println("0) Exit");
-        while (menuIsValid){
-            int menuChoice = Integer.parseInt(IO.readln("Choose option by number: "));
-            switch (menuChoice) {
+
+        int menuChoice = Integer.parseInt(IO.readln("Choose option by number: "));
+        switch (menuChoice) {
                 case 1 ->
                     showMoonMissions(connection);
                 case 2 ->
-                    System.out.println("Show moon mission by id");
+                    showMoonMissionsById(connection);
                 case 3 ->
                     System.out.println("Show Missions by year");
                 case 4 ->
@@ -93,7 +92,6 @@ public class Main {
                 default ->
                     System.out.println("Invalid option");
         }
-        }
     }
 
     private static void showMoonMissions(Connection connection) throws SQLException {
@@ -105,15 +103,46 @@ public class Main {
                 }
             }catch (SQLException e){
                 e.printStackTrace();
-            }finally {
-                connection.close();
             }
         }catch (SQLException e){
             e.printStackTrace();
-        }finally {
-            connection.close();
+        }
+        menuOptions(connection);
+    }
+
+    private static void showMoonMissionsById(Connection connection) throws SQLException {
+        String query = "SELECT spacecraft, launch_date, carrier_rocket, operator, mission_type, outcome FROM moon_mission WHERE mission_id = ?";
+        String inputId = IO.readln("Input moon mission id: ");
+        if (inputId == null) {
+            System.out.println("ID cannot be null");
+        } else if (inputId.isEmpty()) {
+            System.out.println("ID cannot be empty");
+        } else {
+            try (PreparedStatement stmt = connection.prepareStatement(query)) {
+                stmt.setInt(1, Integer.parseInt(inputId));
+                try (ResultSet resultSet = stmt.executeQuery()) {
+                    if (resultSet.next()) {
+                        System.out.println("Mission: " + resultSet.getString("spacecraft"));
+                        System.out.println("Launch date: " + resultSet.getString("launch_date"));
+                        System.out.println("Carrier rocket: " + resultSet.getString("carrier_rocket"));
+                        System.out.println("Operator: " + resultSet.getString("operator"));
+                        System.out.println("Mission type: " + resultSet.getString("mission_type"));
+                        System.out.println("Outcome: " + resultSet.getString("outcome"));
+                    } else {
+                        System.out.println("Mission  with that id not found");
+                        showMoonMissionsById(connection);
+                    }
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            menuOptions(connection);
         }
     }
+
 
     /**
      * Determines if the application is running in development mode based on system properties,
