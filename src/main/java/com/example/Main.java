@@ -61,7 +61,6 @@ public class Main {
     }
 
     private static void menuOptions(Connection connection) throws SQLException {
-        boolean menuIsValid = true;
         System.out.println("---------------------------");
         System.out.println("Menu");
         System.out.println("1) Show moon missions");
@@ -85,10 +84,9 @@ public class Main {
                 case 5 ->
                     updateAccountPass(connection);
                 case  6 ->
-                    System.out.println("Delete account");
+                    deleteAccount(connection);
                 case  0 ->  {
                     System.out.println("Exit");
-                    menuIsValid = false;
                     connection.close();
                 }
                 default ->
@@ -237,6 +235,26 @@ public class Main {
             }catch (SQLException e) {
                 e.printStackTrace();
             }
+        }
+        menuOptions(connection);
+    }
+
+    private static void deleteAccount(Connection connection) throws SQLException {
+        String query = "DELETE FROM account WHERE user_id = ?";
+        int userId = Integer.parseInt(IO.readln("Enter user id: "));
+
+        connection.setAutoCommit(false);
+
+        try (PreparedStatement stmnt = connection.prepareStatement(query)) {
+            stmnt.setInt(1, userId);
+            stmnt.executeUpdate();
+            connection.commit();
+        }catch (SQLException e) {
+            connection.rollback();
+            e.printStackTrace();
+        }finally {
+            connection.setAutoCommit(true);
+            System.out.println("Account deleted successfully");
         }
         menuOptions(connection);
     }
