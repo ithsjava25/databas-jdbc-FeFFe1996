@@ -167,7 +167,7 @@ public class Main {
                 stmt.setString(1, inputYear);
                 try (ResultSet resultSet = stmt.executeQuery()) {
                     if (resultSet.next()) {
-                        System.out.println("Mission year: " + resultSet.getInt("mission_count"));
+                        System.out.println("Mission year: " + inputYear + " Mission count: " + resultSet.getInt("mission_count"));
                     }
                 }
 //                        while(resultSet.next()) {
