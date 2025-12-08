@@ -1,5 +1,8 @@
 package com.example;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.sql.*;
 import java.util.Arrays;
 
@@ -26,7 +29,7 @@ public class Main {
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl, dbUser, dbPass)) {
             checkLoginToDatabase(connection);
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new RuntimeException(e);
         }
         //Todo: Starting point for your code
@@ -34,83 +37,89 @@ public class Main {
 
     }
 
-    private static void checkLoginToDatabase(Connection connection) throws SQLException {
-        String user = IO.readln("Input username: ").trim();
-        String pass = IO.readln("Input Password: ").trim();
-        String query = "SELECT account.name, account.password FROM account WHERE name = ? AND password = ?";
-        boolean loginValid = false;
+    private static void checkLoginToDatabase(Connection connection) throws SQLException, IOException {
+
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        System.out.println("Username: ");
+        String user = br.readLine();
+        System.out.println("Password: ");
+        String pass = br.readLine();
+        String query = "SELECT name, password FROM account WHERE name = ? AND password = ?";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setString(1, user);
             preparedStatement.setString(2, pass);
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    loginValid = true;
+                    menuOptions(connection, br);
                 }else  {
                     System.out.println("Invalid username or password");
                 }
             }
         }
-        if (loginValid) {
-            menuOptions(connection);
-        }else  {
-            connection.close();
-        }
+        connection.close();
+
     }
 
-    private static void menuOptions(Connection connection) throws SQLException {
-        System.out.println("---------------------------");
-        System.out.println("Menu");
-        System.out.println("1) Show moon missions");
-        System.out.println("2) Show moon mission by id");
-        System.out.println("3) Show Missions by year");
-        System.out.println("4) Create account");
-        System.out.println("5) Update account password");
-        System.out.println("6) Delete account");
-        System.out.println("0) Exit");
+    private static void menuOptions(Connection connection, BufferedReader br) throws SQLException, IOException {
+        Boolean runProgram = true;
+        while (runProgram) {
+            System.out.println("---------------------------");
+            System.out.println("Menu");
+            System.out.println("1) Show moon missions");
+            System.out.println("2) Show moon mission by id");
+            System.out.println("3) Show Missions by year");
+            System.out.println("4) Create account");
+            System.out.println("5) Update account password");
+            System.out.println("6) Delete account");
+            System.out.println("0) Exit");
 
-        int menuChoice = Integer.parseInt(IO.readln("Choose option by number: "));
-        switch (menuChoice) {
+            System.out.println("Choose option by number: ");
+            String menuInput = br.readLine();
+            int menuChoice = Integer.parseInt(menuInput);
+            switch (menuChoice) {
                 case 1 ->
-                    showMoonMissions(connection);
+                        showMoonMissions(connection, br);
                 case 2 ->
-                    showMoonMissionsById(connection);
+                        showMoonMissionsById(connection, br);
                 case 3 ->
-                    countMoonMissionsByYear(connection);
+                        countMoonMissionsByYear(connection, br);
                 case 4 ->
-                    createAccount(connection);
+                        createAccount(connection, br);
                 case 5 ->
-                    updateAccountPass(connection);
+                        updateAccountPass(connection, br);
                 case  6 ->
-                    deleteAccount(connection);
+                        deleteAccount(connection, br);
                 case  0 ->  {
                     System.out.println("Exit");
+                    runProgram = false;
                     connection.close();
                 }
                 default ->
-                    System.out.println("Invalid option");
+                        System.out.println("Invalid option");
+            }
         }
+
     }
 
-    private static void showMoonMissions(Connection connection) throws SQLException {
+    private static void showMoonMissions(Connection connection, BufferedReader br) throws SQLException {
         String query = "SELECT spacecraft FROM moon_mission";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             try (ResultSet resultSet = stmt.executeQuery()) {
                 while (resultSet.next()) {
                     System.out.println("Mission: " + resultSet.getString("spacecraft"));
                 }
-            }catch (SQLException e){
-                e.printStackTrace();
             }
         }catch (SQLException e){
             e.printStackTrace();
         }
-        menuOptions(connection);
+
     }
 
-    private static void showMoonMissionsById(Connection connection) throws SQLException {
+    private static void showMoonMissionsById(Connection connection, BufferedReader br) throws SQLException, IOException {
         String query = "SELECT spacecraft, launch_date, carrier_rocket, operator, mission_type, outcome FROM moon_mission WHERE mission_id = ?";
-        String inputId = IO.readln("Input moon mission id: ");
+        System.out.println("Input moon mission id: ");
+        String inputId = br.readLine();
         if (inputId == null) {
             System.out.println("ID cannot be null");
         } else if (inputId.isEmpty()) {
@@ -128,7 +137,7 @@ public class Main {
                         System.out.println("Outcome: " + resultSet.getString("outcome"));
                     } else {
                         System.out.println("Mission  with that id not found");
-                        showMoonMissionsById(connection);
+                        showMoonMissionsById(connection, br);
                     }
                 } catch (SQLException e) {
                     e.printStackTrace();
@@ -137,13 +146,15 @@ public class Main {
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-            menuOptions(connection);
+
+
         }
     }
 
-    private static void countMoonMissionsByYear(Connection connection) throws SQLException {
-        String query = "SELECT * FROM moon_mission WHERE YEAR(launch_date) = ?";
-        String inputYear = IO.readln("Input year: ");
+    private static void countMoonMissionsByYear(Connection connection, BufferedReader br) throws SQLException, IOException {
+        String query = "SELECT count(*) as mission_count FROM moon_mission WHERE YEAR(launch_date) = ?";
+        System.out.println("Input moon mission year: ");
+        String inputYear = br.readLine();
         int size = 0;
         if (inputYear == null) {
             System.out.println("Year cannot be null");
@@ -155,27 +166,41 @@ public class Main {
             try (PreparedStatement stmt = connection.prepareStatement(query)) {
                 stmt.setString(1, inputYear);
                 try (ResultSet resultSet = stmt.executeQuery()) {
-                        while(resultSet.next()) {
-                            size++;
-                        }
-                        System.out.println("Missions: " + size);
-                }catch (SQLException e){
-                    e.printStackTrace();
+                    if (resultSet.next()) {
+                        System.out.println("Mission year: " + resultSet.getInt("mission_count"));
+                    }
                 }
+//                        while(resultSet.next()) {
+//                            size++;
+//                        }
+//                        System.out.println("Year: "+ inputYear + " Missions: " + size);
+//                }catch (SQLException e){
+//                    e.printStackTrace();
+//                }
             }catch (SQLException e) {
                 e.printStackTrace();
             }
         }
-        menuOptions(connection);
+
     }
 
-    private static void createAccount(Connection connection) throws SQLException {
+    private static void createAccount(Connection connection, BufferedReader br) throws SQLException, IOException {
         System.out.println("Create account");
-        String fName = IO.readln("Enter first name: ");
-        String lName = IO.readln("Enter last name: ");
-        String ssn = IO.readln("Enter SSN: ");
-        String password = IO.readln("Enter password: ");
+        System.out.println("Enter first name: ");
+        String fName = br.readLine();
+        System.out.println("Enter last name: ");
+        String lName = br.readLine();
+        System.out.println("Enter SSN: ");
+        String ssn = br.readLine();
+        System.out.println("Enter Password: ");
+        String password = br.readLine();
 
+        if(fName == null || fName.length() < 3) {
+            System.out.println("Invalid first name. must be at least 3 characters");
+        }
+        if(lName == null || lName.length() < 3) {
+            System.out.println("Invalid last name. must be at least 3 characters");
+        }
         String userName = fName.substring(0,1).toUpperCase()
                 + fName.substring(1,3)
                 + lName.substring(0,1).toUpperCase()
@@ -191,21 +216,21 @@ public class Main {
             preparedStatement.setString(5, ssn);
             preparedStatement.executeUpdate();
             connection.commit();
-            //todo fix and test method
+            System.out.println("New account created successfully");
         }catch (SQLException e) {
                 connection.rollback();
+            System.out.println("Failed to create account: "  + e.getMessage());
                 e.printStackTrace();
         } finally {
             connection.setAutoCommit(true);
-            System.out.println("New account created successfully");
         }
-        menuOptions(connection);
     }
 
-    private static void updateAccountPass(Connection connection) throws SQLException {
+    private static void updateAccountPass(Connection connection, BufferedReader br) throws SQLException, IOException {
         String query = "UPDATE account SET password = ? WHERE user_id = ?";
-        int userId = Integer.parseInt(IO.readln("Enter user id: "));
 
+        System.out.println("Enter user id: ");
+        int userId = Integer.parseInt(br.readLine());
 
         String findUser = "SELECT * FROM account WHERE user_id = ?";
         try (PreparedStatement preparedStatement = connection.prepareStatement(findUser)) {
@@ -213,19 +238,21 @@ public class Main {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    String password = IO.readln("Enter new password: ");
+                    System.out.println("New Password: ");
+                    String password = br.readLine();;
                     connection.setAutoCommit(false);
                     try (PreparedStatement stmnt = connection.prepareStatement(query)) {
                         stmnt.setString(1, password);
                         stmnt.setInt(2, userId);
                         stmnt.executeUpdate();
                         connection.commit();
+                        System.out.println("Account password updated successfully");
                     }catch (SQLException e) {
                         connection.rollback();
+                        System.out.println("Failed to update account: "  + e.getMessage());
                         e.printStackTrace();
                     }finally {
                         connection.setAutoCommit(true);
-                        System.out.println("Account password updated successfully");
                     }
                 }else  {
                     System.out.println("User with that id not found");
@@ -234,12 +261,13 @@ public class Main {
                 e.printStackTrace();
             }
         }
-        menuOptions(connection);
+
     }
 
-    private static void deleteAccount(Connection connection) throws SQLException {
+    private static void deleteAccount(Connection connection, BufferedReader br) throws SQLException, IOException {
         String query = "DELETE FROM account WHERE user_id = ?";
-        int userId = Integer.parseInt(IO.readln("Enter user id: "));
+        System.out.println("Enter user id: ");
+        int userId = Integer.parseInt(br.readLine());
 
         connection.setAutoCommit(false);
 
@@ -254,7 +282,6 @@ public class Main {
             connection.setAutoCommit(true);
             System.out.println("Account deleted successfully");
         }
-        menuOptions(connection);
     }
 
     /**
