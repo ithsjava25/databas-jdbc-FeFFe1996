@@ -74,7 +74,13 @@ public class Main {
 
             System.out.println("Choose option by number: ");
             String menuInput = br.readLine();
-            int menuChoice = Integer.parseInt(menuInput);
+            int menuChoice;
+            try{
+                menuChoice = Integer.parseInt(menuInput);
+            } catch (NumberFormatException e){
+                System.out.println("Invalid input. Please enter a nummber");
+                continue;
+            }
             switch (menuChoice) {
                 case 1 ->
                         showMoonMissions(connection);
@@ -122,8 +128,15 @@ public class Main {
         } else if (inputId.isEmpty()) {
             System.out.println("ID cannot be empty");
         } else {
+            int missionId;
+            try {
+                missionId = Integer.parseInt(inputId);
+            } catch (NumberFormatException e){
+                System.out.println("Invalid input. Please enter a number.");
+                return;
+            }
             try (PreparedStatement stmt = connection.prepareStatement(query)) {
-                stmt.setInt(1, Integer.parseInt(inputId));
+                stmt.setInt(1, missionId);
                 try (ResultSet resultSet = stmt.executeQuery()) {
                     if (resultSet.next()) {
                         System.out.println("Mission: " + resultSet.getString("spacecraft"));
@@ -143,8 +156,6 @@ public class Main {
             } catch (SQLException e) {
                 e.printStackTrace();
             }
-
-
         }
     }
 
@@ -158,9 +169,17 @@ public class Main {
             System.out.println("Year cannot be empty");
         } else if (inputYear.length() < 4) {
             System.out.println("Year must be at least 4 digits");
+        } else if (!inputYear.matches("\\d{4}")) {
+            System.out.println("Year must be in the range of 4 digits");
         } else  {
+            int yearID = 0;
+            try {
+                yearID = Integer.parseInt(inputYear);
+            } catch (NumberFormatException e){
+                System.out.println("Year must be valid number");
+            }
             try (PreparedStatement stmt = connection.prepareStatement(query)) {
-                stmt.setString(1, inputYear);
+                stmt.setInt(1, yearID);
                 try (ResultSet resultSet = stmt.executeQuery()) {
                     if (resultSet.next()) {
                         System.out.println("Mission year: " + inputYear + " Mission count: " + resultSet.getInt("mission_count"));
@@ -186,15 +205,17 @@ public class Main {
 
         if(fName == null || fName.length() < 3) {
             System.out.println("Invalid first name. must be at least 3 characters");
+            return;
         }
         if(lName == null || lName.length() < 3) {
             System.out.println("Invalid last name. must be at least 3 characters");
+            return;
         }
         String userName = fName.substring(0,1).toUpperCase()
                 + fName.substring(1,3)
                 + lName.substring(0,1).toUpperCase()
                 + lName.substring(1,3);
-        System.out.println(userName);
+
         connection.setAutoCommit(false);
         String query = "INSERT INTO account (name, password, first_name, last_name, ssn) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
@@ -219,8 +240,14 @@ public class Main {
         String query = "UPDATE account SET password = ? WHERE user_id = ?";
 
         System.out.println("Enter user id: ");
-        int userId = Integer.parseInt(br.readLine());
-
+        String inputUserId = br.readLine();
+        int userId = 0;
+        try {
+            userId = Integer.parseInt(inputUserId);
+        } catch (NumberFormatException e){
+            System.out.println("Invalid user id.");
+            return;
+        }
         String findUser = "SELECT * FROM account WHERE user_id = ?";
         try (PreparedStatement preparedStatement = connection.prepareStatement(findUser)) {
             preparedStatement.setInt(1, userId);
@@ -262,8 +289,13 @@ public class Main {
 
         try (PreparedStatement stmnt = connection.prepareStatement(query)) {
             stmnt.setInt(1, userId);
-            stmnt.executeUpdate();
+            int rowsAffected = stmnt.executeUpdate();
             connection.commit();
+            if(rowsAffected > 0) {
+                System.out.println("Account deleted successfully");
+            } else  {
+                System.out.println("Failed to delete account. Account with id " + userId);
+            }
         }catch (SQLException e) {
             connection.rollback();
             e.printStackTrace();
