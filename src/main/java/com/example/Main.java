@@ -78,7 +78,7 @@ public class Main {
             try{
                 menuChoice = Integer.parseInt(menuInput);
             } catch (NumberFormatException e){
-                System.out.println("Invalid input. Please enter a nummber");
+                System.out.println("Invalid input. Please enter a number");
                 continue;
             }
             switch (menuChoice) {
@@ -147,7 +147,6 @@ public class Main {
                         System.out.println("Outcome: " + resultSet.getString("outcome"));
                     } else {
                         System.out.println("Mission  with that id not found");
-                        showMoonMissionsById(connection, br);
                     }
                 } catch (SQLException e) {
                     e.printStackTrace();
@@ -177,6 +176,7 @@ public class Main {
                 yearID = Integer.parseInt(inputYear);
             } catch (NumberFormatException e){
                 System.out.println("Year must be valid number");
+                return;
             }
             try (PreparedStatement stmt = connection.prepareStatement(query)) {
                 stmt.setInt(1, yearID);
@@ -283,7 +283,15 @@ public class Main {
     private static void deleteAccount(Connection connection, BufferedReader br) throws SQLException, IOException {
         String query = "DELETE FROM account WHERE user_id = ?";
         System.out.println("Enter user id: ");
-        int userId = Integer.parseInt(br.readLine());
+        String InputUserId = br.readLine();
+        int userId = 0;
+
+        try {
+            userId = Integer.parseInt(InputUserId);
+        } catch (NumberFormatException e){
+            System.out.println("Invalid user id.");
+            return;
+        }
 
         connection.setAutoCommit(false);
 
@@ -301,7 +309,6 @@ public class Main {
             e.printStackTrace();
         }finally {
             connection.setAutoCommit(true);
-            System.out.println("Account deleted successfully");
         }
     }
 
