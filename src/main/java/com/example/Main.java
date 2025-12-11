@@ -57,12 +57,10 @@ public class Main {
                 }
             }
         }
-        connection.close();
-
     }
 
     private static void menuOptions(Connection connection, BufferedReader br) throws SQLException, IOException {
-        Boolean runProgram = true;
+        boolean runProgram = true;
         while (runProgram) {
             System.out.println("---------------------------");
             System.out.println("Menu");
@@ -79,7 +77,7 @@ public class Main {
             int menuChoice = Integer.parseInt(menuInput);
             switch (menuChoice) {
                 case 1 ->
-                        showMoonMissions(connection, br);
+                        showMoonMissions(connection);
                 case 2 ->
                         showMoonMissionsById(connection, br);
                 case 3 ->
@@ -93,7 +91,6 @@ public class Main {
                 case  0 ->  {
                     System.out.println("Exit");
                     runProgram = false;
-                    connection.close();
                 }
                 default ->
                         System.out.println("Invalid option");
@@ -102,7 +99,7 @@ public class Main {
 
     }
 
-    private static void showMoonMissions(Connection connection, BufferedReader br) throws SQLException {
+    private static void showMoonMissions(Connection connection) throws SQLException {
         String query = "SELECT spacecraft FROM moon_mission";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             try (ResultSet resultSet = stmt.executeQuery()) {
@@ -155,7 +152,6 @@ public class Main {
         String query = "SELECT count(*) as mission_count FROM moon_mission WHERE YEAR(launch_date) = ?";
         System.out.println("Input moon mission year: ");
         String inputYear = br.readLine();
-        int size = 0;
         if (inputYear == null) {
             System.out.println("Year cannot be null");
         } else if (inputYear.isEmpty()) {
@@ -170,13 +166,6 @@ public class Main {
                         System.out.println("Mission year: " + inputYear + " Mission count: " + resultSet.getInt("mission_count"));
                     }
                 }
-//                        while(resultSet.next()) {
-//                            size++;
-//                        }
-//                        System.out.println("Year: "+ inputYear + " Missions: " + size);
-//                }catch (SQLException e){
-//                    e.printStackTrace();
-//                }
             }catch (SQLException e) {
                 e.printStackTrace();
             }
@@ -239,7 +228,7 @@ public class Main {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
                     System.out.println("New Password: ");
-                    String password = br.readLine();;
+                    String password = br.readLine();
                     connection.setAutoCommit(false);
                     try (PreparedStatement stmnt = connection.prepareStatement(query)) {
                         stmnt.setString(1, password);
